@@ -6,10 +6,10 @@
  */
 namespace App\Repository;
 
-use App\Contract\CatalogRepositoryInterface;
-
+use App\Contract\CatalogRepositoryInterface as ContractCatalogRepositoryInterface;
+use App\Domain\Catalog\Repository\CatalogRepositoryInterface as DomainCatalogRepositoryInterface;
 use PDO;
-class CatalogRepository extends BaseRepository implements CatalogRepositoryInterface
+class CatalogRepository extends BaseRepository implements ContractCatalogRepositoryInterface, DomainCatalogRepositoryInterface
 {
 
     protected string $table = 'view_catalog';
@@ -23,7 +23,7 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
 
 
     // Get catalog items by category
-    function getCategoryCatalog($category, $limit = null, $offset = 0)
+    public function getCategoryCatalog(string $category, ?int $limit = null, int $offset = 0): array
     {
         $result = $this->db->prepare(" CALL sp_get_catalog ( ? , ? , ? )");
 
@@ -48,7 +48,7 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
 
 
     // Search catalog items by keyword and category
-    function getSearchCatalog($search, $category = null, $limit = null, $offset = 0)
+    public function getSearchCatalog(?string $search, ?string $category = null, ?int $limit = null, int $offset = 0): array
     {
         $search = ($search === '' ? null : $search);
         $category = ($category === '' ? null : $category);
@@ -81,7 +81,7 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
     }
 
     // Get random catalog items
-    function getRandomCatalog()
+    public function getRandomCatalog(): array
     {
         $result = $this->db->query(" SELECT * FROM view_random "); // temp table 
 
@@ -90,8 +90,13 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
         return $catalog;
     }
 
+    public function findById(int $id): ?array
+    {
+        return $this->getSingleItem($id);
+    }
+
     // Get detailed information for a single item
-    function getSingleItem($id)
+    public function getSingleItem(int $id): ?array
     {
         $result = $this->db->prepare("CALL sp_get_item_full_detail (?)"); // use prepare() function
 

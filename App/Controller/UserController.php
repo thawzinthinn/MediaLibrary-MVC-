@@ -2,20 +2,35 @@
 
 namespace App\Controller;
 
-use App\Service\UserService;
 use App\Http\Requests\UserRequest;
 use App\Http\Requests\LoginRequest;
-
+use App\Application\User\LoginUserUseCase;
+use App\Application\User\RegisterUserUseCase;
+use App\Application\User\GetUserUseCase;
+use App\Application\User\GetAllUsersUseCase;
+use App\Application\User\LogoutUserUseCase;
 
 class UserController extends BaseController
 {
-    private UserService $userService;
+    private LoginUserUseCase $loginUserUseCase;
+    private RegisterUserUseCase $registerUserUseCase;
+    private GetUserUseCase $getUserUseCase;
+    private GetAllUsersUseCase $getAllUsersUseCase;
+    private LogoutUserUseCase $logoutUserUseCase;
 
-    public function __construct(UserService $userService)
-    {
-        $this->userService = $userService;
+    public function __construct(
+        LoginUserUseCase $loginUserUseCase,
+        RegisterUserUseCase $registerUserUseCase,
+        GetUserUseCase $getUserUseCase,
+        GetAllUsersUseCase $getAllUsersUseCase,
+        LogoutUserUseCase $logoutUserUseCase
+    ) {
+        $this->loginUserUseCase = $loginUserUseCase;
+        $this->registerUserUseCase = $registerUserUseCase;
+        $this->getUserUseCase = $getUserUseCase;
+        $this->getAllUsersUseCase = $getAllUsersUseCase;
+        $this->logoutUserUseCase = $logoutUserUseCase;
     }
-
     /*
     |--------------------------------------------------------------------------
     | LOGIN
@@ -25,16 +40,12 @@ class UserController extends BaseController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-            // 1. Validate request
             $data = $this->validateRequest(LoginRequest::class);
 
-            // 2. Business logic
-            $this->userService->login($data);
+            $this->loginUserUseCase->execute($data);
 
-            // 3. Save success message
             $_SESSION['success'] = 'Login successful! Welcome back.';
 
-            // 4. Redirect
             $this->redirect(BASE_URL . '/Public/index.php?page=home');
         }
 
@@ -50,24 +61,17 @@ class UserController extends BaseController
     | REGISTER
     |--------------------------------------------------------------------------
     */
-
-
     public function register(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-            // 1. Validate request (throws exception automatically if invalid)
             $data = $this->validateRequest(UserRequest::class);
 
+            $this->registerUserUseCase->execute($data);
 
-            // 2. Business logic
-            $this->userService->register($data);
-
-            // 3. Success redirect
             $this->redirect(BASE_URL . '/Public/index.php?page=login');
         }
 
-        // 4. Show view (GET request OR after error redirect)
         $this->view('users/register', [
             'pageTitle' => 'Register',
             'section' => '',
@@ -75,7 +79,6 @@ class UserController extends BaseController
             'error' => $_SESSION['error'] ?? []
         ]);
 
-        // clear flash error after showing
         unset($_SESSION['error']);
     }
 
@@ -86,7 +89,7 @@ class UserController extends BaseController
     */
     public function logout(): void
     {
-        $this->userService->logout();
+        $this->logoutUserUseCase->execute();
 
         $this->redirect(BASE_URL . '/Public/index.php?page=login');
     }
@@ -98,7 +101,7 @@ class UserController extends BaseController
     */
     public function index(): void
     {
-        $users = $this->userService->getAllUsers();
+        $users = $this->getAllUsersUseCase->execute();
 
         $this->view('users/index', [
             'pageTitle' => 'All Users',
@@ -120,7 +123,7 @@ class UserController extends BaseController
             $this->redirect(BASE_URL . '/Public/index.php?page=users');
         }
 
-        $user = $this->userService->getUserById($id);
+        $user = $this->getUserUseCase->execute($id);
 
         if (!$user) {
             $this->redirect(BASE_URL . '/Public/index.php?page=users');
@@ -142,15 +145,13 @@ class UserController extends BaseController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-            $name = $this->post('name');
-            $email = $this->post('email');
-            $password = $this->post('password');
+            $data = [
+                'name' => $this->post('name'),
+                'email' => $this->post('email'),
+                'password' => $this->post('password')
+            ];
 
-            $this->userService->createUser([
-                'name' => $name,
-                'email' => $email,
-                'password' => $password
-            ]);
+            $this->registerUserUseCase->execute($data);
 
             $this->redirect(BASE_URL . '/Public/index.php?page=users');
         }
@@ -160,4 +161,4 @@ class UserController extends BaseController
             'section' => ''
         ]);
     }
-}   
+}

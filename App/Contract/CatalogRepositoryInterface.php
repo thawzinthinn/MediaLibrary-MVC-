@@ -7,16 +7,15 @@
 namespace App\Contract;
 interface CatalogRepositoryInterface extends BaseInterface
 {
-    
     // Get catalog items by category
-    public function getCategoryCatalog($category, $limit = null, $offset = 0);
+    public function getCategoryCatalog(string $category, ?int $limit = null, int $offset = 0): array;
 
     // Search catalog items by keyword and category
-    public function getSearchCatalog($search, $category = null, $limit = null, $offset = 0);
+    public function getSearchCatalog(?string $search, ?string $category = null, ?int $limit = null, int $offset = 0): array;
 
     // Get random catalog items
-    public function getRandomCatalog();
+    public function getRandomCatalog(): array;
 
     // Get a single catalog item by ID
-    // public function getSingleItem($id);
+    public function getSingleItem(int $id): ?array;
 }

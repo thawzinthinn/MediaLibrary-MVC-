@@ -5,19 +5,56 @@ use App\Controller\DetailsController;
 use App\Controller\SuggestController;
 use App\Controller\UserController;
 
-use App\Repository\UserRepository;
-use App\Service\UserService;
+use App\Application\Catalog\UseCase\GetHomePageUseCase;
+use App\Application\Catalog\UseCase\GetCatalogPageUseCase;
+use App\Application\Catalog\UseCase\GetCatalogItemUseCase;
 
-$page = $_GET['page'] ?? 'home';
+use App\Application\User\RegisterUserUseCase;
+use App\Application\User\LoginUserUseCase;
+use App\Application\User\GetUserUseCase;
+use App\Application\User\GetAllUsersUseCase;
+use App\Application\User\LogoutUserUseCase;
 
 /*
 |--------------------------------------------------------------------------
-| USER DEPENDENCIES
+| PAGE VALIDATION
 |--------------------------------------------------------------------------
 */
 
-$userRepo = new UserRepository($db);
-$userService = new UserService($userRepo);
+$allowedPages = [
+    'home',
+    'catalog',
+    'details',
+    'suggest',
+    'profile',
+    'login',
+    'register',
+    'logout'
+];
+
+$page = $_GET['page'] ?? 'home';
+
+if (!in_array($page, $allowedPages, true)) {
+    http_response_code(404);
+    require BASE_PATH . '/view/error.php';
+    exit;
+}
+
+/*
+|--------------------------------------------------------------------------
+| USE CASES (ONLY)
+|--------------------------------------------------------------------------
+*/
+
+$getHomePageUseCase = $container->get(GetHomePageUseCase::class);
+$getCatalogPageUseCase = $container->get(GetCatalogPageUseCase::class);
+$getCatalogItemUseCase = $container->get(GetCatalogItemUseCase::class);
+
+$registerUserUseCase = $container->get(RegisterUserUseCase::class);
+$loginUserUseCase = $container->get(LoginUserUseCase::class);
+$getUserUseCase = $container->get(GetUserUseCase::class);
+$getAllUsersUseCase = $container->get(GetAllUsersUseCase::class);
+$logoutUserUseCase = $container->get(LogoutUserUseCase::class);
 
 /*
 |--------------------------------------------------------------------------
@@ -27,103 +64,65 @@ $userService = new UserService($userRepo);
 
 switch ($page) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | HOME PAGE
-    |--------------------------------------------------------------------------
-    */
     case 'home':
-
-        $controller = new CatalogController($catalogService);
+        $controller = new CatalogController(
+            $getHomePageUseCase,
+            $getCatalogPageUseCase
+        );
         $controller->home();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | CATALOG
-    |--------------------------------------------------------------------------
-    */
     case 'catalog':
-
-        $controller = new CatalogController($catalogService);
+        $controller = new CatalogController(
+            $getHomePageUseCase,
+            $getCatalogPageUseCase
+        );
         $controller->index();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | DETAILS
-    |--------------------------------------------------------------------------
-    */
     case 'details':
-
-        $controller = new DetailsController($catalogService);
+        $controller = new DetailsController($getCatalogItemUseCase);
         $controller->show();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | SUGGEST
-    |--------------------------------------------------------------------------
-    */
     case 'suggest':
-
-        $controller = new SuggestController($formatService);
+        $controller = new SuggestController();
         $controller->index();
-
         break;
 
-    case 'profile':
-        (new \App\Controller\ProfileController())->index();
-        break;
-
-    /*
-    |--------------------------------------------------------------------------
-    | LOGIN
-    |--------------------------------------------------------------------------
-    */
     case 'login':
-
-        $controller = new UserController($userService);
+        $controller = new UserController(
+            $loginUserUseCase,
+            $registerUserUseCase,
+            $getUserUseCase,
+            $getAllUsersUseCase,
+            $logoutUserUseCase
+        );
         $controller->login();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | REGISTER
-    |--------------------------------------------------------------------------
-    */
     case 'register':
-
-        $controller = new UserController($userService);
+        $controller = new UserController(
+            $loginUserUseCase,
+            $registerUserUseCase,
+            $getUserUseCase,
+            $getAllUsersUseCase,
+            $logoutUserUseCase
+        );
         $controller->register();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | LOGOUT
-    |--------------------------------------------------------------------------
-    */
     case 'logout':
-
-        $controller = new UserController($userService);
+        $controller = new UserController(
+            $loginUserUseCase,
+            $registerUserUseCase,
+            $getUserUseCase,
+            $getAllUsersUseCase,
+            $logoutUserUseCase
+        );
         $controller->logout();
-
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | DEFAULT
-    |--------------------------------------------------------------------------
-    */
     default:
-
-        $controller = new CatalogController($catalogService);
-        $controller->home();
-
-        break;
+        throw new \Exception("Page not found: " . $page);
 }

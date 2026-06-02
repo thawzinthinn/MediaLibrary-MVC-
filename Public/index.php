@@ -1,9 +1,5 @@
 <?php
 
-/**
- * Application Entry Point
- */
-
 session_start();
 
 define('BASE_PATH', dirname(__DIR__));
@@ -12,91 +8,142 @@ require_once BASE_PATH . '/vendor/autoload.php';
 
 use Dotenv\Dotenv;
 use App\Core\ErrorHandler;
-
 use App\inc\Database;
-
-use App\Repository\CatalogRepository;
-use App\Repository\FormatRepository;
-use App\Repository\UserRepository;
-
-use App\Service\CatalogService;
-use App\Service\FormatService;
-use App\Service\UserService;
+use App\Shared\Container\Container;
+use App\Core\Router;
 
 /*
 |--------------------------------------------------------------------------
-| GLOBAL ERROR HANDLER
+| ERROR HANDLER
 |--------------------------------------------------------------------------
 */
-
 set_exception_handler([ErrorHandler::class, 'handle']);
 
 /*
 |--------------------------------------------------------------------------
-| LOAD ENV
+| ENV
 |--------------------------------------------------------------------------
 */
-
 $dotenv = Dotenv::createImmutable(BASE_PATH);
 $dotenv->load();
 
 /*
 |--------------------------------------------------------------------------
-| DATABASE CONNECTION
+| CONTAINER
 |--------------------------------------------------------------------------
 */
+$container = new Container();
 
-$db = Database::getConnection();
+/*
+|--------------------------------------------------------------------------
+| DATABASE
+|--------------------------------------------------------------------------
+*/
+$container->set(PDO::class, function () {
+    return Database::getConnection();
+});
 
 /*
 |--------------------------------------------------------------------------
 | REPOSITORIES
 |--------------------------------------------------------------------------
 */
+$container->set(
+    App\Domain\Catalog\Repository\CatalogRepositoryInterface::class,
+    fn($c) => new App\Infrastructure\Persistence\MySQL\CatalogRepository(
+        $c->get(PDO::class)
+    )
+);
 
-$catalogRepo = new CatalogRepository($db);
-$formatRepo = new FormatRepository($db);
-$userRepo = new UserRepository($db);
-
-/*
-|--------------------------------------------------------------------------
-| SERVICES
-|--------------------------------------------------------------------------
-*/
-
-$catalogService = new CatalogService($catalogRepo);
-$formatService = new FormatService($formatRepo);
-$userService = new UserService($userRepo);
-
-/*
-|--------------------------------------------------------------------------
-| ROUTING
-|--------------------------------------------------------------------------
-*/
-// $requestUri = $_SERVER['REQUEST_URI'];
+$container->set(
+    App\Domain\User\Repository\UserRepositoryInterface::class,
+    fn($c) => new App\Repository\UserRepository(
+        $c->get(PDO::class)
+    )
+);
 
 /*
 |--------------------------------------------------------------------------
-| API ROUTES
+| USE CASES
 |--------------------------------------------------------------------------
 */
-$api = $_GET['api'] ?? null;
+$container->set(
+    App\Application\Catalog\UseCase\GetHomePageUseCase::class,
+    fn($c) => new App\Application\Catalog\UseCase\GetHomePageUseCase(
+        $c->get(App\Domain\Catalog\Repository\CatalogRepositoryInterface::class)
+    )
+);
 
-if ($api !== null) {
+$container->set(
+    App\Application\Catalog\UseCase\GetCatalogPageUseCase::class,
+    fn($c) => new App\Application\Catalog\UseCase\GetCatalogPageUseCase(
+        $c->get(App\Domain\Catalog\Repository\CatalogRepositoryInterface::class)
+    )
+);
 
-    require BASE_PATH . '/routes/api.php';
+$container->set(
+    App\Application\Catalog\UseCase\GetCatalogItemUseCase::class,
+    fn($c) => new App\Application\Catalog\UseCase\GetCatalogItemUseCase(
+        $c->get(App\Domain\Catalog\Repository\CatalogRepositoryInterface::class)
+    )
+);
 
-    $router->dispatch(
-        '/' . $api,
-        $_SERVER['REQUEST_METHOD']
-    );
+$container->set(
+    App\Application\User\GetUserUseCase::class,
+    fn($c) => new App\Application\User\GetUserUseCase(
+        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+    )
+);
 
-    exit;
-}
+$container->set(
+    App\Application\User\GetAllUsersUseCase::class,
+    fn($c) => new App\Application\User\GetAllUsersUseCase(
+        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+    )
+);
+
+$container->set(
+    App\Application\User\RegisterUserUseCase::class,
+    fn($c) => new App\Application\User\RegisterUserUseCase(
+        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+    )
+);
+
+$container->set(
+    App\Application\User\LoginUserUseCase::class,
+    fn($c) => new App\Application\User\LoginUserUseCase(
+        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+    )
+);
+
+$container->set(
+    App\Application\User\LogoutUserUseCase::class,
+    fn() => new App\Application\User\LogoutUserUseCase()
+);
+
 /*
 |--------------------------------------------------------------------------
-| WEB ROUTES
+| ROUTER
 |--------------------------------------------------------------------------
 */
+$router = new Router($container);
 
+/*
+|--------------------------------------------------------------------------
+| LOAD ROUTES
+|--------------------------------------------------------------------------
+*/
+require BASE_PATH . '/routes/api.php';
 require BASE_PATH . '/routes/web.php';
+
+/*
+|--------------------------------------------------------------------------
+| DISPATCH
+|--------------------------------------------------------------------------
+*/
+$uri = $_GET['api'] ?? $_GET['page'] ?? '/';
+
+$router->dispatch(
+    '/' . trim($uri, '/'),
+    $_SERVER['REQUEST_METHOD']
+);

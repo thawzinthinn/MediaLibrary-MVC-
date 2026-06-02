@@ -2,133 +2,72 @@
 
 namespace App\Controller\Api;
 
-use App\Service\UserService;
+use App\Application\User\GetAllUsersUseCase;
+use App\Application\User\GetUserUseCase;
 
 class ApiUserController
 {
-    private UserService $service;
+    private GetAllUsersUseCase $getAllUsersUseCase;
+    private GetUserUseCase $getUserUseCase;
 
-    public function __construct(?UserService $service = null)
-    {
-        $this->service = $service ?? new UserService();
+    public function __construct(
+        GetAllUsersUseCase $getAllUsersUseCase,
+        GetUserUseCase $getUserUseCase
+    ) {
+        $this->getAllUsersUseCase = $getAllUsersUseCase;
+        $this->getUserUseCase = $getUserUseCase;
     }
 
-    /**
-     * GET /api/users
-     */
     public function index(): void
     {
         header('Content-Type: application/json');
 
-        $users = $this->service->getAllUsers();
-        echo $users;
-        exit;
+        try {
+            $users = $this->getAllUsersUseCase->execute();
 
-        echo json_encode([
-            'success' => true,
-            'data' => $users
-        ]);
+            echo json_encode([
+                'success' => true,
+                'data' => $users
+            ]);
+        } catch (\Throwable $e) {
+            http_response_code(500);
+
+            echo json_encode([
+                'success' => false,
+                'message' => $e->getMessage()
+            ]);
+        }
     }
 
-    /**
-     * GET /api/users/show?id=1
-     */
     public function show(): void
     {
         header('Content-Type: application/json');
 
-        $id = (int) ($_GET['id'] ?? 0);
+        try {
+            $id = (int) ($_GET['id'] ?? 0);
 
-        if ($id <= 0) {
-            throw new \Exception("Invalid user id");
+            if ($id <= 0) {
+                throw new \Exception("Invalid user id");
+            }
+
+            $user = $this->getUserUseCase->execute($id);
+
+            if (!$user) {
+                throw new \Exception("User not found");
+            }
+
+            echo json_encode([
+                'success' => true,
+                'data' => $user
+            ]);
+
+        } catch (\Throwable $e) {
+            http_response_code(404);
+
+            echo json_encode([
+                'success' => false,
+                'message' => $e->getMessage()
+            ]);
         }
-
-        $user = $this->service->findById($id);
-
-        if (!$user) {
-            throw new \Exception("User not found");
-        }
-
-        echo json_encode([
-            'success' => true,
-            'data' => $user
-        ]);
-    }
-
-    /**
-     * POST /api/users/create
-     */
-    public function create(): void
-    {
-        header('Content-Type: application/json');
-
-        $data = [
-            'name' => trim($_POST['name'] ?? ''),
-            'email' => trim($_POST['email'] ?? ''),
-            'password' => trim($_POST['password'] ?? ''),
-        ];
-
-        $result = $this->service->create($data);
-
-        echo json_encode([
-            'success' => true,
-            'message' => 'User created successfully',
-            'data' => $result
-        ]);
-    }
-
-    /**
-     * POST /api/users/update?id=1
-     */
-    public function update(): void
-    {
-        header('Content-Type: application/json');
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        if ($id <= 0) {
-            throw new \Exception("Invalid user id");
-        }
-
-        $data = [
-            'name' => trim($_POST['name'] ?? ''),
-            'email' => trim($_POST['email'] ?? ''),
-        ];
-
-        $updated = $this->service->update($id, $data);
-
-        if (!$updated) {
-            throw new \Exception("Failed to update user");
-        }
-
-        echo json_encode([
-            'success' => true,
-            'message' => 'User updated successfully'
-        ]);
-    }
-
-    /**
-     * POST /api/users/delete?id=1
-     */
-    public function delete(): void
-    {
-        header('Content-Type: application/json');
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        if ($id <= 0) {
-            throw new \Exception("Invalid user id");
-        }
-
-        $deleted = $this->service->delete($id);
-
-        if (!$deleted) {
-            throw new \Exception("Failed to delete user");
-        }
-
-        echo json_encode([
-            'success' => true,
-            'message' => 'User deleted successfully'
-        ]);
     }
 }

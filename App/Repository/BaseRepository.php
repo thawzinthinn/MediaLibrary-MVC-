@@ -97,7 +97,7 @@ abstract class BaseRepository implements BaseInterface
     }
 
 
-    public function findById(int $id): ?object
+    public function findById(int $id)
     {
         if ($this->getByIdProcedure !== null) {
             // echo $this->getByIdProcedure;

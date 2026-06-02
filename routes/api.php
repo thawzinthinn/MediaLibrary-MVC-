@@ -1,13 +1,9 @@
 <?php
 
-use App\Core\Router;
-
-use App\Controller\Api\ApiCatalogController;
-use App\Controller\Api\ApiDetailsController;
-use App\Controller\Api\ApiSuggestController;
-use App\Controller\Api\ApiUserController;
-
-$router = new Router();
+use App\Presentation\Controller\ApiCatalogController;
+use App\Presentation\Controller\ApiDetailsController;
+use App\Presentation\Controller\ApiSuggestController;
+use App\Presentation\Controller\ApiUserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,10 +37,9 @@ $router->post(
 | User APIs
 |--------------------------------------------------------------------------
 */
-$router->get('/users', [ApiUserController::class, 'index']);
-$router->get('/user', [ApiUserController::class, 'show']);
-$router->post('/users', [ApiUserController::class, 'create']);
-$router->post('/user-update', [ApiUserController::class, 'update']);
-$router->post('/user-delete', [ApiUserController::class, 'delete']);
 
-return $router;
+$router->get('/api/users', [ApiUserController::class, 'index']);
+$router->get('/api/user', [ApiUserController::class, 'show']);
+$router->post('/api/users', [ApiUserController::class, 'create']);
+$router->post('/api/user-update', [ApiUserController::class, 'update']);
+$router->post('/api/user-delete', [ApiUserController::class, 'delete']);
