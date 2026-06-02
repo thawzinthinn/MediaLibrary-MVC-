@@ -2,22 +2,24 @@
 
 namespace App\Controller;
 
-use App\Service\FormatService;
+use App\Application\Suggest\UseCase\GetSuggestionFormDataUseCase;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
 
 class SuggestController extends BaseController
 {
-    private FormatService $formatService;
+    private GetSuggestionFormDataUseCase $useCase;
 
-    public function __construct(FormatService $formatService)
-    {
-        $this->formatService = $formatService;
+    public function __construct(
+        GetSuggestionFormDataUseCase $useCase
+    ) {
+        $this->useCase = $useCase;
     }
 
     public function index(): void
     {
         $this->requireLogin();
+
         $data = [
             'pageTitle' => "Suggest a media item",
             'section' => "suggest",
@@ -27,22 +29,19 @@ class SuggestController extends BaseController
 
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $formResult = $this->handleForm();
-
             $data = array_merge($data, $formResult);
         }
 
-        $data['categories'] = $this->formatService->category_drop_down();
-        $data['formats'] = $this->formatService->format_array();
-        $data['genres'] = $this->formatService->genres_array();
+        $formData = $this->useCase->execute();
+
+        $data = array_merge($data, $formData);
 
         $this->view('suggest', $data);
     }
 
     private function handleForm(): array
     {
-        $data = [
-            'error_message' => null
-        ];
+        $data = ['error_message' => null];
 
         $name = trim($this->post('name'));
         $email = trim($this->post('email'));
@@ -68,22 +67,12 @@ class SuggestController extends BaseController
         $mail = new PHPMailer(true);
 
         try {
-            if (!empty($_ENV['MAIL_HOST']) && !empty($_ENV['MAIL_PORT'])) {
-                $mail->isSMTP();
-                $mail->Host = $_ENV['MAIL_HOST'];
-                $mail->Port = $_ENV['MAIL_PORT'];
-                $mail->SMTPAuth = true;
-                $mail->Username = $_ENV['MAIL_USERNAME'];
-                $mail->Password = $_ENV['MAIL_PASSWORD'];
-
-                if ($_ENV['MAIL_PORT'] === '465') {
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-                } else {
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                }
-            } else {
-                $mail->isMail();
-            }
+            $mail->isSMTP();
+            $mail->Host = $_ENV['MAIL_HOST'];
+            $mail->Port = $_ENV['MAIL_PORT'];
+            $mail->SMTPAuth = true;
+            $mail->Username = $_ENV['MAIL_USERNAME'];
+            $mail->Password = $_ENV['MAIL_PASSWORD'];
 
             $mail->setFrom($_ENV['MAIL_FROM_EMAIL'], $_ENV['MAIL_FROM_NAME']);
             $mail->addReplyTo($email, $name);
@@ -92,11 +81,10 @@ class SuggestController extends BaseController
             $mail->Subject = "Library Suggestion from: $name";
             $mail->Body = "Suggestion received from $name";
 
-            if ($mail->send()) {
-                $this->redirect("index.php?page=suggest&status=thanks");
-            }
+            $mail->send();
 
-            $data['error_message'] = $mail->ErrorInfo;
+            $this->redirect("index.php?page=suggest&status=thanks");
+
         } catch (Exception $e) {
             $data['error_message'] = $e->getMessage();
         }

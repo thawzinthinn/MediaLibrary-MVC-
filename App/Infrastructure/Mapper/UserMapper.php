@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Mapper;
+namespace App\Infrastructure\Mapper;
 
 use App\Model\User;
-use App\DTO\UserDTO;
+use App\Application\User\DTO\UserDTO;
 
 class UserMapper
 {

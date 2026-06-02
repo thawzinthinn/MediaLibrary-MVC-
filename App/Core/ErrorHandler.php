@@ -28,10 +28,11 @@ class ErrorHandler
             session_start();
         }
 
-        $_SESSION['error'] = self::format($e);
-        $_SESSION['old'] = $_POST;
+        $error = self::format($e);
 
-        header("Location: " . ($_SERVER['HTTP_REFERER'] ?? '/'));
+        http_response_code(500);
+
+        require BASE_PATH . '/view/error.php';
         exit;
     }
 

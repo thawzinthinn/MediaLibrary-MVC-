@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Application\Catalog\UseCase;
+
+use App\Domain\Catalog\Repository\CatalogRepositoryInterface;
+
+class GetCatalogDetailUseCase
+{
+    private CatalogRepositoryInterface $repository;
+
+    public function __construct(CatalogRepositoryInterface $repository)
+    {
+        $this->repository = $repository;
+    }
+
+    public function execute(int $id): ?array
+    {
+        return $this->repository->findById($id);
+    }
+}
