@@ -7,20 +7,22 @@ use App\Service\CatalogService;
 
 class CatalogController extends BaseController
 {
-    private $handler;
+    private $homeHandler;
+    private CatalogService $catalogService;
 
-    public function __construct($handler)
+    public function __construct($homeHandler, CatalogService $catalogService)
     {
-        $this->handler = $handler;
+        $this->homeHandler = $homeHandler;
+        $this->catalogService = $catalogService;
     }
 
     public function home(): void
     {
         $this->requireLogin();
 
-        $data = $this->handler instanceof GetHomePageUseCase
-            ? $this->handler->execute()
-            : $this->handler->getHomePageData();
+        $data = $this->homeHandler instanceof GetHomePageUseCase
+            ? $this->homeHandler->execute()
+            : $this->homeHandler->getHomePageData();
 
         $this->view('home', $data);
     }
@@ -29,13 +31,7 @@ class CatalogController extends BaseController
     {
         $this->requireLogin();
 
-        if (!$this->handler instanceof CatalogService) {
-            throw new \InvalidArgumentException(
-                'CatalogController index requires CatalogService'
-            );
-        }
-
-        $data = $this->handler->getCatalogPage($_GET);
+        $data = $this->catalogService->getCatalogPage($_GET);
         $this->view('catalog', $data);
     }
 }

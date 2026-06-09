@@ -22,7 +22,10 @@ abstract class BaseController
         if (!$request->validate()) {
 
             // return errors in Laravel style
-            throw new \Exception(json_encode($request->errors()));
+            throw new \Exception(json_encode([
+                'general' => 'Please fix the errors below.',
+                'errors' => $request->errors()
+            ]));
         }
 
         return $request->data();

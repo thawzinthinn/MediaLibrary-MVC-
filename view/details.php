@@ -8,7 +8,7 @@
 
             <div class="media-picture">
             <img
-                src="<?= BASE_URL . '/' . htmlspecialchars($item['img']); ?>"
+                src="<?= BASE_URL . '/Public/' . htmlspecialchars($item['img']); ?>"
                 alt="<?= htmlspecialchars($item["title"]); ?>"
             />
         </div>

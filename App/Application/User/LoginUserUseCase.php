@@ -16,6 +16,12 @@ class LoginUserUseCase
 
     public function execute(array $data): void
     {
+        if ($this->repo->count() === 0) {
+            throw new \Exception(
+                'No users are registered yet. Please create an account first.'
+            );
+        }
+
         $user = $this->repo->findByEmail(
             $data['email']
         );

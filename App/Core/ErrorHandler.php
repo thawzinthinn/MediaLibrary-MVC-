@@ -58,6 +58,9 @@ class ErrorHandler
         $decoded = json_decode($e->getMessage(), true);
 
         if (is_array($decoded)) {
+            if (!isset($decoded['general'])) {
+                $decoded['general'] = 'An error occurred. Please check the details below.';
+            }
             return $decoded;
         }
 

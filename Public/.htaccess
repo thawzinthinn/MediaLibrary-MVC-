@@ -1,6 +1,6 @@
 RewriteEngine On
 
-RewriteBase /MediaLibrary-MVC-/Public/
+RewriteBase /MediaLibrary-MVC-DDD/Public/
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

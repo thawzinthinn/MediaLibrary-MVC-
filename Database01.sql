@@ -1,5 +1,7 @@
-CREATE DATABASE IF NOT EXISTS `Database01` DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
+CREATE DATABASE IF NOT EXISTS `database01` DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 USE `Database01`;
+
+SET FOREIGN_KEY_CHECKS = 0;
 
 
 -- 1. PEOPLE TABLE
@@ -177,6 +179,22 @@ INSERT INTO `Books`(`media_id`,`publisher`,`isbn`) VALUES
 (10,'No Starch Press','9781593279509'),
 (11,'O\'Reilly','9780596007126'),
 (12,'MIT Press','9780262033848');
+
+
+-- 8. USERS TABLE (for authentication)
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_email` (`email`)
+);
+
+SET FOREIGN_KEY_CHECKS = 1;
+
 
 
 

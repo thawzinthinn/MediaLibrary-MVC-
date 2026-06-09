@@ -9,8 +9,7 @@ class LoginRequest extends BaseRequest
         return [
             'email' => [
                 'required' => true,
-                'email' => true,
-                'unique' => 'users'
+                'email' => true
             ],
             'password' => [
                 'required' => true,

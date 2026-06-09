@@ -56,8 +56,22 @@ $container->set(
 );
 
 $container->set(
-    App\Domain\User\Repository\UserRepositoryInterface::class,
+    App\Contract\CatalogRepositoryInterface::class,
+    fn($c) => new App\Repository\CatalogRepository(
+        $c->get(PDO::class)
+    )
+);
+
+$container->set(
+    App\Contract\UserRepositoryInterface::class,
     fn($c) => new App\Repository\UserRepository(
+        $c->get(PDO::class)
+    )
+);
+
+$container->set(
+    App\Contract\FormatRepositoryInterface::class,
+    fn($c) => new App\Repository\FormatRepository(
         $c->get(PDO::class)
     )
 );
@@ -89,36 +103,50 @@ $container->set(
 );
 
 $container->set(
+    App\Service\CatalogService::class,
+    fn($c) => new App\Service\CatalogService(
+        $c->get(App\Contract\CatalogRepositoryInterface::class)
+    )
+);
+
+$container->set(
     App\Application\User\GetUserUseCase::class,
     fn($c) => new App\Application\User\GetUserUseCase(
-        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+        $c->get(App\Contract\UserRepositoryInterface::class)
     )
 );
 
 $container->set(
     App\Application\User\GetAllUsersUseCase::class,
     fn($c) => new App\Application\User\GetAllUsersUseCase(
-        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+        $c->get(App\Contract\UserRepositoryInterface::class)
     )
 );
 
 $container->set(
     App\Application\User\RegisterUserUseCase::class,
     fn($c) => new App\Application\User\RegisterUserUseCase(
-        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+        $c->get(App\Contract\UserRepositoryInterface::class)
     )
 );
 
 $container->set(
     App\Application\User\LoginUserUseCase::class,
     fn($c) => new App\Application\User\LoginUserUseCase(
-        $c->get(App\Domain\User\Repository\UserRepositoryInterface::class)
+        $c->get(App\Contract\UserRepositoryInterface::class)
     )
 );
 
 $container->set(
     App\Application\User\LogoutUserUseCase::class,
     fn() => new App\Application\User\LogoutUserUseCase()
+);
+
+$container->set(
+    App\Application\Suggest\UseCase\GetSuggestionFormDataUseCase::class,
+    fn($c) => new App\Application\Suggest\UseCase\GetSuggestionFormDataUseCase(
+        $c->get(App\Contract\FormatRepositoryInterface::class)
+    )
 );
 
 /*
@@ -134,16 +162,14 @@ $router = new Router($container);
 |--------------------------------------------------------------------------
 */
 require BASE_PATH . '/routes/api.php';
+
+if (isset($_GET['api'])) {
+    $router->dispatch(
+        '/' . trim($_GET['api'], '/'),
+        $_SERVER['REQUEST_METHOD']
+    );
+    exit;
+}
+
 require BASE_PATH . '/routes/web.php';
-
-/*
-|--------------------------------------------------------------------------
-| DISPATCH
-|--------------------------------------------------------------------------
-*/
-$uri = $_GET['api'] ?? $_GET['page'] ?? '/';
-
-$router->dispatch(
-    '/' . trim($uri, '/'),
-    $_SERVER['REQUEST_METHOD']
-);
+exit;

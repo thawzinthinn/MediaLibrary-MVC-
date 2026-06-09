@@ -39,14 +39,26 @@ class UserController extends BaseController
     public function login(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $data = $this->validateRequest(LoginRequest::class);
 
-            $data = $this->validateRequest(LoginRequest::class);
+                $this->loginUserUseCase->execute($data);
 
-            $this->loginUserUseCase->execute($data);
+                $_SESSION['success'] = 'Login successful! Welcome back.';
 
-            $_SESSION['success'] = 'Login successful! Welcome back.';
+                $this->redirect(BASE_URL . '/Public/index.php?page=home');
+            } catch (\Throwable $e) {
+                $errors = json_decode($e->getMessage(), true);
 
-            $this->redirect(BASE_URL . '/Public/index.php?page=home');
+                if (!is_array($errors)) {
+                    $errors = ['general' => $e->getMessage()];
+                }
+
+                $_SESSION['error'] = $errors;
+                $_SESSION['old'] = $_POST;
+
+                $this->redirect(BASE_URL . '/Public/index.php?page=login');
+            }
         }
 
         $this->view('users/login', [
@@ -64,12 +76,24 @@ class UserController extends BaseController
     public function register(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $data = $this->validateRequest(UserRequest::class);
 
-            $data = $this->validateRequest(UserRequest::class);
+                $this->registerUserUseCase->execute($data);
 
-            $this->registerUserUseCase->execute($data);
+                $this->redirect(BASE_URL . '/Public/index.php?page=login');
+            } catch (\Throwable $e) {
+                $errors = json_decode($e->getMessage(), true);
 
-            $this->redirect(BASE_URL . '/Public/index.php?page=login');
+                if (!is_array($errors)) {
+                    $errors = ['general' => $e->getMessage()];
+                }
+
+                $_SESSION['error'] = $errors;
+                $_SESSION['old'] = $_POST;
+
+                $this->redirect(BASE_URL . '/Public/index.php?page=register');
+            }
         }
 
         $this->view('users/register', [

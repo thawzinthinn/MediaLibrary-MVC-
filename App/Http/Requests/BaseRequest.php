@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\inc\Database;
+
 abstract class BaseRequest
 {
     protected array $data;
@@ -37,22 +39,29 @@ abstract class BaseRequest
                 $this->errors[$field] = "$field must be at least {$rules['min']} characters";
             }
 
-            /**
-             * EMAIL VALIDATION (STRICT CUSTOM RULE)
-             */
+            // EMAIL VALIDATION
             if (($rules['email'] ?? false)) {
-
-                // custom gmail-only strict format:
-                // letters + numbers only before @gmail.com
-                $pattern = '/^[a-zA-Z0-9]+@gmail\.com$/';
-
                 if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
                     $this->errors[$field] = "Invalid email format";
                 }
+            }
 
-                // extra strict rule
-                elseif (!preg_match($pattern, $value)) {
-                    $this->errors[$field] = "Email must be like: letters+numbers@gmail.com";
+            // UNIQUE VALUE CHECK
+            if (isset($rules['unique']) && !empty($value)) {
+                $table = $rules['unique'];
+
+                try {
+                    $stmt = Database::getConnection()->prepare(
+                        "SELECT COUNT(*) FROM `{$table}` WHERE `{$field}` = :value"
+                    );
+                    $stmt->execute(['value' => $value]);
+                    $count = (int) $stmt->fetchColumn();
+
+                    if ($count > 0) {
+                        $this->errors[$field] = "$field already exists";
+                    }
+                } catch (\PDOException $e) {
+                    $this->errors[$field] = "Unable to validate $field uniqueness";
                 }
             }
         }

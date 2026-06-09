@@ -17,9 +17,9 @@ class GetSuggestionFormDataUseCase
     public function execute(): array
     {
         return [
-            'categories' => $this->repo->getCategories(),
-            'formats' => $this->repo->getFormats(),
-            'genres' => $this->repo->getGenres(),
+            'categories' => $this->repo->get_category_drop_down(),
+            'formats' => $this->repo->get_format_drop_down(),
+            'genres' => $this->repo->get_genres_drop_down(),
         ];
     }
 }
